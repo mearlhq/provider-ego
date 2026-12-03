@@ -1,37 +1,110 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { decodeCaptureCursor } from '@mearl/browser-core';
 import { createProviderRuntime } from '@mearl/provider';
 import { createEgoProvider } from '../dist/provider.js';
 import { EgoBridge } from '../dist/bridge.js';
-const http = createServer((_req, res) => res.end('<title>Control test</title><p id="ready">Ready</p>'));
-await new Promise(resolve => http.listen(0, '127.0.0.1', resolve));
+
+const runId = randomUUID().slice(0, 8);
+const waiting = Promise.withResolvers();
+const server = createServer((request, response) => {
+  if (request.url === '/a/waiting') {
+    response.writeHead(204).end();
+    waiting.resolve();
+    return;
+  }
+  const marker = request.url === '/a' ? 'A' : request.url === '/b' ? 'B' : undefined;
+  if (!marker) {
+    response.writeHead(404).end();
+    return;
+  }
+  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  response.end(`<!doctype html><title>Mearl fixture ${marker}</title><main id="ready">${marker}</main>`);
+});
 const bridge = new EgoBridge();
 const runtime = createProviderRuntime(createEgoProvider(bridge));
-let browserId;
-try {
-  ({ browserId } = await runtime.launch({ name: 'Unified control validation' }));
-  const action = (action, data) => runtime.invokeAction({ browserId, action, data, deadline: Date.now() + 25000 });
-  const { tabId } = await action('tab_open', { url: `http://127.0.0.1:${http.address().port}/` });
-  assert.ok((await action('page_snapshot', { tabId })).snapshot.includes('Ready'));
-  let settled = false;
-  const pending = action('page_wait', { tabId, condition: 'false', timeout: 10000 }).then(() => { settled = true; }, () => { settled = true; });
-  await new Promise(resolve => setTimeout(resolve, 750));
-  assert.equal(settled, false, 'page operation must be pending');
-  const started = Date.now();
-  assert.equal((await runtime.control({ browserId, operation: 'handoff' })).control, 'user');
-  console.log('handoff during pending page operation:', Date.now() - started, 'ms');
-  assert.ok(Date.now() - started < 7000, 'handoff must bypass page queue');
-  await pending;
-  await assert.rejects(action('page_eval', { tabId, expression: 'document.body.dataset.unsafe="yes"' }), /user|control|handed|EGO_TASK_SPACE/i);
-  // Only resumes the isolated fixture this script handed off.
-  assert.equal((await runtime.control({ browserId, operation: 'resume' })).control, 'agent');
-  assert.equal((await action('page_eval', { tabId, expression: 'document.body.dataset.unsafe ?? null' })).result, null);
-  await assert.rejects(runtime.control({ browserId, operation: 'finish', keepTabIds: [999999999] }), /belong/);
-  assert.equal((await runtime.control({ browserId, operation: 'finish' })).control, 'finished');
-  assert.ok(!(await runtime.listBrowsers()).some(b => b.browserId === browserId));
-  browserId = undefined;
-  console.log('PASS: runtime lifecycle, pending action handoff, denied write, resume, finish and retention validation');
-} finally {
-  if (browserId) console.error('Fixture retained for diagnosis:', browserId);
-  bridge.close(); http.closeAllConnections(); http.close();
+const fixtures = [];
+
+function bounded(promise, message, timeout = 7000) {
+  let timer;
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), timeout); });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
+
+async function openFixture(marker) {
+  const name = `Mearl control fixture ${runId} ${marker}`;
+  const { browserId } = await runtime.launch({ name });
+  const fixture = { browserId, name, handedOff: false };
+  fixtures.push(fixture);
+  const url = `http://127.0.0.1:${server.address().port}/${marker.toLowerCase()}`;
+  const invoke = (action, data) => runtime.invokeAction({ browserId, action, data, deadline: Date.now() + 25_000 });
+  const { tabId } = await invoke('tab_open', { url });
+  const action = (name, data) => invoke(name, { ...data, tabId });
+  const evaluate = async expression => (await action('page_eval', { expression })).result;
+  const inspect = () => evaluate('[document.querySelector("#ready")?.textContent, window.fixtureWrite ?? null]');
+  const control = operation => runtime.control({ browserId, operation });
+  console.log(`Created ${name} (tab ${tabId})`);
+  return Object.assign(fixture, { tabId, action, evaluate, inspect, control });
+}
+
+let failure;
+try {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const a = await openFixture('A');
+  const b = await openFixture('B');
+  assert.notEqual(a.browserId, b.browserId);
+  assert.equal(a.tabId, b.tabId, 'The fixture must exercise two Spaces with the same numeric tab ID');
+  assert.deepEqual(await a.inspect(), ['A', null]);
+  assert.deepEqual(await b.inspect(), ['B', null]);
+  const firstCapture = decodeCaptureCursor((await a.action('tab_checkpoint')).cursor);
+  const controlCapture = decodeCaptureCursor((await b.action('tab_checkpoint')).cursor);
+  assert.notEqual(firstCapture.generation, controlCapture.generation);
+
+  const pending = a.evaluate('fetch("/a/waiting").then(() => new Promise(() => {}))')
+    .then(result => ({ result }), error => ({ error }));
+  await bounded(Promise.race([waiting.promise, pending.then(() => {
+    throw new Error('Page action settled before it reached the fixture');
+  })]), 'The pending PageRuntime action did not reach the fixture');
+  const start = Date.now();
+  assert.equal((await bounded(a.control('handoff'), 'Handoff did not bypass the pending action')).control, 'user');
+  a.handedOff = true;
+  const interrupted = await bounded(pending, 'The in-flight page action survived handoff');
+  assert.match(interrupted.error?.message ?? '', /control ended|EXTERNAL_CONTROL_PAUSED|EGO_TASK_SPACE.*CONTROL/i);
+  console.log(`Handoff canceled the in-flight action in ${Date.now() - start} ms`);
+
+  await assert.rejects(a.evaluate('window.fixtureWrite = "denied"'), /EXTERNAL_CONTROL_PAUSED|EGO_TASK_SPACE.*CONTROL/i);
+  assert.deepEqual(await b.inspect(), ['B', null]);
+  assert.equal(decodeCaptureCursor((await b.action('tab_checkpoint')).cursor).generation, controlCapture.generation);
+
+  assert.equal((await a.control('resume')).control, 'agent');
+  a.handedOff = false;
+  assert.deepEqual(await a.inspect(), ['A', null]);
+  assert.notEqual(decodeCaptureCursor((await a.action('tab_checkpoint')).cursor).generation, firstCapture.generation);
+  assert.equal(await a.evaluate('window.fixtureWrite = "resumed"'), 'resumed');
+  assert.deepEqual(await b.inspect(), ['B', null]);
+  console.log('PASS: revoked writes were blocked, the original page resumed, and the second Space kept its own page and capture lease');
+} catch (error) {
+  failure = error;
+} finally {
+  // Only close newly created fixtures. Resume a fixture for cleanup only after this run handed it off.
+  const errors = [];
+  for (const fixture of fixtures.reverse()) {
+    try {
+      if (fixture.handedOff) await runtime.control({ browserId: fixture.browserId, operation: 'resume' });
+      const finished = await runtime.control({ browserId: fixture.browserId, operation: 'finish' });
+      assert.equal(finished.control, 'finished');
+      assert.ok(!(await runtime.listBrowsers()).some(browser => browser.browserId === fixture.browserId));
+      console.log(`Closed ${fixture.name}`);
+    } catch (error) {
+      errors.push(new Error(`Could not close ${fixture.name}`, { cause: error }));
+    }
+  }
+  bridge.close();
+  server.closeAllConnections();
+  server.close();
+  if (errors.length) throw new AggregateError(failure ? [failure, ...errors] : errors, 'Ego fixture cleanup failed');
+}
+if (failure) throw failure;

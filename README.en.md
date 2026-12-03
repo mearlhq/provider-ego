@@ -68,6 +68,6 @@ pnpm test
 pnpm build
 ```
 
-Builds bundle the locked SDK; the resulting package needs no separate Native Host process. See the [development guide](https://github.com/mearlhq/provider-ego/blob/main/docs/development.en.md) for local installation, SDK overrides, real-browser validation and publishing.
+The Provider worker bundles PageRuntime. See the [development guide](https://github.com/mearlhq/provider-ego/blob/main/docs/development.en.md) for the SDK used in local builds, real-browser validation and publishing.
 
 Source is licensed under Apache-2.0.

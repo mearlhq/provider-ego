@@ -124,7 +124,7 @@ export function createEgoProvider(
       publish(browsers());
       return browser(task.id, entry);
     },
-    async close() { throw new Error('Use mearl browser_control --browser <browserId> --payload \'{"operation":"finish"}\' to finish this task'); },
+    async close() { throw new Error('Use mearl session_manage --browser <browserId> --payload \'{"operation":"end"}\' to finish this task'); },
     async control({ browserId, operation, tabId, keepTabIds }, context) {
       const id = spaceId(browserId);
       if (tabId !== undefined) throw new Error('Ego control applies to the entire Space; omit tabId');

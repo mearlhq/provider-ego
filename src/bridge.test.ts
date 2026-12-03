@@ -16,11 +16,14 @@ function worker(_file: any, args: any) {
     import { connect } from 'node:net';
     import { createInterface } from 'node:readline';
     const socket = connect(${port}, '127.0.0.1', () => socket.write(JSON.stringify({token:${JSON.stringify(token)}})+'\\n'));
+    let lastControl;
     createInterface({input:socket}).on('line', line => {
       const request = JSON.parse(line);
       if (request.operation === 'disconnect') process.exit(1);
       if (request.operation === 'hang' || request.operation === 'target') return;
-      socket.write(JSON.stringify({id:request.id,result:request.operation})+'\\n');
+      if (request.operation === 'control_ended') lastControl = request.data;
+      const result = request.operation === 'observed_control' ? lastControl : request.operation;
+      socket.write(JSON.stringify({id:request.id,result})+'\\n');
     });
   `], { stdio: ['ignore', 'pipe', 'pipe'] });
 }
@@ -77,4 +80,17 @@ it('uses a short-lived independent control channel and closes it on failure', as
     expect(close.mock.instances[0]).toBe(request.mock.instances[0]);
     expect(close).toHaveBeenCalledOnce();
   } finally { vi.restoreAllMocks(); }
+});
+
+it('notifies the existing page worker after Space handoff and finish', async () => {
+  const mocked = vi.spyOn(childProcess, 'spawn').mockImplementation(worker as any);
+  const bridge = new EgoBridge('/test/ego-browser');
+  try {
+    await expect(bridge.request('ready')).resolves.toBe('ready');
+    await expect(bridge.control('handoff', { spaceId: 7 })).resolves.toBe('handoff');
+    await expect(bridge.request('observed_control')).resolves.toEqual({ spaceId: 7, finished: false });
+    await expect(bridge.control('finish', { spaceId: 7 })).resolves.toBe('finish');
+    await expect(bridge.request('observed_control')).resolves.toEqual({ spaceId: 7, finished: true });
+    expect(mocked).toHaveBeenCalledTimes(3);
+  } finally { bridge.close(); vi.restoreAllMocks(); }
 });

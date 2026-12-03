@@ -18,7 +18,14 @@ export class EgoBridge {
   /** Lifecycle control must not wait behind a page action awaiting human input. */
   async control(operation: 'handoff' | 'resume' | 'finish', data: any, deadline?: number): Promise<any> {
     const channel = new EgoBridge(this.executable);
-    try { return await channel.request(operation, data, deadline); }
+    try {
+      const result = await channel.request(operation, data, deadline);
+      if (operation !== 'resume' && this.socket && !this.failed) {
+        // Control runs in a separate worker. Notify the worker that owns the page runtimes.
+        await this.request('control_ended', { spaceId: data.spaceId, finished: operation === 'finish' }, Date.now() + 5000).catch(() => {});
+      }
+      return result;
+    }
     finally { channel.close(); }
   }
 

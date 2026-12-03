@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline';
 import { createConnection } from 'node:net';
-import { captureActions, nativePage, disposeNativePages } from './native-page.js';
+import { captureActions, nativePage, disposeNativePages, suspendNativePages } from './native-page.js';
 
 const sdk = globalThis as any;
 export const tabIdOf = (label: string): number => {
@@ -16,6 +16,11 @@ function pageFor(task: any, tabId: number) {
 
 export async function dispatch(operation: string, data: any): Promise<any> {
   if (operation === 'list') return sdk.listTaskSpaces();
+  if (operation === 'control_ended') {
+    suspendNativePages(data.spaceId);
+    if (data.finished) await disposeNativePages(data.spaceId);
+    return {};
+  }
   if (operation === 'release') { await disposeNativePages(data.spaceId); return { detached: true }; }
   if (operation === 'launch') {
     if ((data.spaceId === undefined) === (data.name === undefined)) throw new Error('Specify exactly one of name or spaceId');
@@ -65,7 +70,7 @@ export async function dispatch(operation: string, data: any): Promise<any> {
     const page = reused ? pages[0] : await task.newPage();
     const tabId = tabIdOf(page.label);
     if (p.emulation || p.appProfile) {
-      const host = await nativePage(data.spaceId, tabId, page, task);
+      const host = await nativePage(data.spaceId, tabId, page);
       if (p.appProfile) await host.invoke('set_app_profile', { enabled: true, profile: p.appProfile, os: p.os, bridgeConfig: p.bridgeConfig, ...(p.emulation ? { emulation: p.emulation } : {}), reload: false });
       else await host.invoke('set_device_emulation', { ...p.emulation, enabled: true, reload: false });
       await host.invoke('page_navigate', { url: p.url });
@@ -76,7 +81,7 @@ export async function dispatch(operation: string, data: any): Promise<any> {
   if (action === 'tab_close') {
     await page.close(); await disposeNativePages(data.spaceId, p.tabId); return { closed: true };
   }
-  const host = await nativePage(data.spaceId, p.tabId, page, task);
+  const host = await nativePage(data.spaceId, p.tabId, page);
   return host.invoke(action, p);
 }
 
@@ -89,7 +94,7 @@ export function createWorkerDispatcher(execute = dispatch, signal?: AbortSignal)
       if (Date.now() >= request.deadline) throw new Error('Request expired before dispatch');
       return execute(request.operation, request.data);
     };
-    if (request.operation === 'list') return run();
+    if (request.operation === 'list' || request.operation === 'control_ended') return run();
     const result = actions.then(run);
     actions = result.catch(() => {});
     return result;

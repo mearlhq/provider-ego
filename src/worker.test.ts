@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 const invoke = vi.hoisted(() => vi.fn());
-vi.mock('./native-page.js', () => ({ nativePage: vi.fn(async () => ({ invoke })), disposeNativePages: vi.fn() }));
+vi.mock('./native-page.js', () => ({ nativePage: vi.fn(async () => ({ invoke })), disposeNativePages: vi.fn(), suspendNativePages: vi.fn() }));
 import { dispatch, tabIdOf, createWorkerDispatcher } from './worker.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('keeps Space discovery responsive while serializing page operations', async () => {
+it('keeps Space discovery and control revocation responsive while serializing page operations', async () => {
   let finish!: () => void;
   const pending = new Promise<void>(resolve => { finish = resolve; });
   const execute = vi.fn(async (operation: string) => operation === 'wait' ? pending : operation);
@@ -14,6 +14,7 @@ it('keeps Space discovery responsive while serializing page operations', async (
   const first = run({ operation: 'wait', data: {}, deadline });
   const next = run({ operation: 'click', data: {}, deadline });
   await expect(run({ operation: 'list', data: {}, deadline })).resolves.toBe('list');
+  await expect(run({ operation: 'control_ended', data: { spaceId: 9 }, deadline })).resolves.toBe('control_ended');
   expect(execute.mock.calls.map(call => call[0])).not.toContain('click');
   finish(); await first;
   await expect(next).resolves.toBe('click');
@@ -32,7 +33,7 @@ it('lists only managed pages and does not adopt user tabs', async () => {
   expect(await dispatch('tabs', { spaceId: 9 })).toEqual({ tabs: [{ tabId: 2, label: 'p2', title: 'Task', url: 'https://example.com', active: true }] });
 });
 
-it('routes frame operations through the shared native page host', async () => {
+it('routes frame operations through PageRuntime', async () => {
   const page = vi.fn();
   vi.stubGlobal('taskSpace', vi.fn().mockResolvedValue({ page }));
   await dispatch('action', { spaceId: 9, action: 'page_click', payload: { tabId: 1, selector: 'button', frameId: 'other' } });

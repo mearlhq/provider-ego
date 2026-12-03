@@ -68,6 +68,6 @@ pnpm test
 pnpm build
 ```
 
-构建会打包锁定的 SDK，成品无需另起 Native Host 进程。本地安装、SDK 覆盖、真机验证和发布流程见[开发指南](https://github.com/mearlhq/provider-ego/blob/main/docs/development.md)。
+Provider worker 会打包 PageRuntime。本地构建所需的 SDK、真机验证和发布流程见[开发指南](https://github.com/mearlhq/provider-ego/blob/main/docs/development.md)。
 
 源码采用 Apache-2.0 许可证。
