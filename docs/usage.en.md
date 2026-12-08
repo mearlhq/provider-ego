@@ -27,11 +27,13 @@ mearl page_snapshot --session '<sessionId>' --payload '{"tabId":1}'
 mearl page_click --session '<sessionId>' --payload '{"tabId":1,"selector":"button"}'
 ```
 
-The native page route supports listing, opening and closing pages, navigation, snapshots, clicks, typing, keys, scrolling, hovering, waits, JavaScript evaluation, frame-targeted operations, screenshots and uploads. Verify the business outcome with a snapshot or page state after dispatch.
+The native page route supports listing, opening and closing pages, navigation, snapshots, element inspection, clicks, dragging, typing, keys, scrolling, hovering, waits, JavaScript evaluation, frame-targeted operations, screenshots, uploads and action batches. Check `get_capabilities` for WebMCP and capture commands. Verify the business outcome with a snapshot or page state after dispatch.
 
 ## Handoff, resume and completion
 
 Mearl discovers the running Ego Lite instance. A connected extension with Agent service enabled executes page actions when Mearl can match the same physical page. The native route manages the Space lifecycle. The ordinary extension browser entry remains available independently. Check `session.task.pageTransport` for the selected page route and `get_capabilities` for supported operations.
+
+Sessions with `pageTransport: extension` can use the matched extension for `send_request`, individual cookie reads and writes, site permission requests, page mocks, and file uploads. Requests and cookie actions follow the extension's site authorization, and the Space needs a verifiable task page. Use page refs and file artifacts from the same session when uploading.
 
 Use `mearl session_manage` with the session ID to hand off, resume or end the task.
 

@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline';
 import { createConnection } from 'node:net';
-import { captureActions, nativePage, disposeNativePages, suspendNativePages } from './native-page.js';
+import { runActionBatch } from '@mearl/browser-core';
+import { runtimeActions, nativePage, disposeNativePages, suspendNativePages } from './native-page.js';
 
 const sdk = globalThis as any;
 export const tabIdOf = (label: string): number => {
@@ -14,7 +15,7 @@ function pageFor(task: any, tabId: number) {
   return task.page(`p${tabId}`);
 }
 
-export async function dispatch(operation: string, data: any): Promise<any> {
+export async function dispatch(operation: string, data: any, deadline = Infinity): Promise<any> {
   if (operation === 'list') return sdk.listTaskSpaces();
   if (operation === 'control_ended') {
     suspendNativePages(data.spaceId);
@@ -26,7 +27,7 @@ export async function dispatch(operation: string, data: any): Promise<any> {
     if ((data.spaceId === undefined) === (data.name === undefined)) throw new Error('Specify exactly one of name or spaceId');
     const task = await sdk.taskSpace(data.spaceId ?? data.name);
     if (task.ownership !== 'agent') throw new Error('Ego Space is not Agent-owned');
-    return { id: task.spaceId, name: task.name, ownership: task.ownership, captureActions };
+    return { id: task.spaceId, name: task.name, ownership: task.ownership, runtimeActions };
   }
   if (operation === 'resume') {
     const task = await sdk.takeOverTaskSpace(data.spaceId);
@@ -35,6 +36,15 @@ export async function dispatch(operation: string, data: any): Promise<any> {
   if (operation === 'handoff') {
     const current = (await sdk.listTaskSpaces()).find((space: any) => space.id === data.spaceId);
     if (current?.ownership === 'agentDelegatedToUser') return { spaceId: data.spaceId, control: 'user' };
+  }
+  if (operation === 'action' && data.action === 'run_actions') {
+    return runActionBatch(data.payload, async (action, payload) => {
+      if (Date.now() >= deadline) throw new Error('Request expired before dispatch');
+      const result = await dispatch('action', { spaceId: data.spaceId, action, payload }, deadline);
+      if (result?.action?.success === false) return result.action;
+      if (result?.success === false) return result;
+      return { success: true, data: result };
+    });
   }
   const task = await sdk.taskSpace(data.spaceId);
   if (operation === 'handoff') { await task.handOff(); return { spaceId: task.spaceId, control: 'user' }; }
@@ -92,7 +102,7 @@ export function createWorkerDispatcher(execute = dispatch, signal?: AbortSignal)
     const run = async () => {
       signal?.throwIfAborted();
       if (Date.now() >= request.deadline) throw new Error('Request expired before dispatch');
-      return execute(request.operation, request.data);
+      return execute(request.operation, request.data, request.deadline);
     };
     if (request.operation === 'list' || request.operation === 'control_ended') return run();
     const result = actions.then(run);

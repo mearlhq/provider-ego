@@ -27,11 +27,13 @@ mearl page_snapshot --session '<sessionId>' --payload '{"tabId":1}'
 mearl page_click --session '<sessionId>' --payload '{"tabId":1,"selector":"button"}'
 ```
 
-原生页面通道支持页面列表、打开、关闭、导航、快照、点击、输入、按键、滚动、悬停、等待、执行 JavaScript、frame 定向操作、截图和文件上传。成功回执仅表示派发完成，业务结果应通过快照或页面状态核验。
+原生页面通道支持页面列表、打开、关闭、导航、快照、元素检查、点击、拖拽、输入、按键、滚动、悬停、等待、执行 JavaScript、frame 定向操作、截图、文件上传和批量动作。WebMCP 与采集命令以会话的 `get_capabilities` 为准。成功回执仅表示派发完成，业务结果应通过快照或页面状态核验。
 
 ## 接管、交还与收尾
 
 Mearl 自动发现运行中的 Ego Lite 实例。创建会话时，已连接并启用 Agent 服务的扩展能匹配同一个物理页面，页面操作即优先走扩展。原生通道仍负责 Space 生命周期。扩展的普通浏览器入口仍可独立使用。会话选定的页面执行方式见 `session.task.pageTransport`，能力以 `get_capabilities` 为准。
+
+`pageTransport: extension` 的会话可以通过匹配的扩展发送 `send_request`、读写指定 Cookie、申请站点权限、设置页面 Mock 和上传文件。请求与 Cookie 操作遵循扩展的站点授权，Space 须有可验证的任务页面。上传时使用同一会话的页面引用和文件产物。
 
 用 `mearl session_manage` 和会话 ID 交接、恢复或结束。
 

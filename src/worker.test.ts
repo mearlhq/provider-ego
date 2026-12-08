@@ -41,6 +41,17 @@ it('routes frame operations through PageRuntime', async () => {
   expect(invoke).toHaveBeenCalledWith('page_click', { tabId: 1, selector: 'button', frameId: 'other' });
 });
 
+it('stops a batch when the native owner takes control between steps', async () => {
+  invoke.mockClear();
+  const task = { page: vi.fn() };
+  const taskSpace = vi.fn().mockResolvedValueOnce(task).mockRejectedValueOnce(new Error('EGO_TASK_SPACE_USER_IN_CONTROL'));
+  vi.stubGlobal('taskSpace', taskSpace);
+  const actions = [{ action: 'page_eval', data: { expression: '1' } }, { action: 'page_inspect' }];
+  await expect(dispatch('action', { spaceId: 9, action: 'run_actions', payload: { tabId: 1, actions } }))
+    .resolves.toMatchObject({ completedSteps: 1, failedStep: 1, error: expect.stringContaining('USER_IN_CONTROL') });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith('page_eval', { tabId: 1, expression: '1' });
+});
+
 it('does not create or claim a Space for ambiguous launch parameters', async () => {
   const taskSpace = vi.fn(); vi.stubGlobal('taskSpace', taskSpace);
   await expect(dispatch('launch', { name: 'Task', spaceId: 9 })).rejects.toThrow('exactly one');

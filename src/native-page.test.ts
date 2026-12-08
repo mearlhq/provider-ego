@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 const setup = vi.hoisted(() => ({ options: undefined as any, suspend: vi.fn(), dispose: vi.fn(), closed: false }));
 vi.mock('@mearl/native-host/page-runtime', () => ({
   CDP_PAGE_CAPTURE_ACTIONS: ['tab_checkpoint', 'get_requests', 'get_logs'],
+  CDP_PAGE_RUNTIME_ACTIONS: ['tab_checkpoint', 'get_requests', 'get_logs', 'page_call_tool'],
   createPageRuntime: async (options: any) => {
     setup.options = options;
     return { suspend: setup.suspend, dispose: setup.dispose, get closed() { return setup.closed; } };

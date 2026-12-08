@@ -59,6 +59,13 @@ try {
   assert.equal(a.tabId, b.tabId, 'The fixture must exercise two Spaces with the same numeric tab ID');
   assert.deepEqual(await a.inspect(), ['A', null]);
   assert.deepEqual(await b.inspect(), ['B', null]);
+  const inspected = await a.action('page_inspect', { selector: '#ready' });
+  assert.equal(inspected.count, 1);
+  const batch = await a.action('run_actions', { actions: [{ action: 'page_eval', data: { expression: '2 + 3' } }] });
+  assert.equal(batch.completedSteps, 1);
+  assert.equal(batch.results[0].data.result, 5);
+  const nativeDrag = await a.action('page_drag', { from: { x: 20, y: 20 }, to: { x: 40, y: 40 }, dragMode: 'dom' });
+  assert.equal(nativeDrag.dragged, true);
   const firstCapture = decodeCaptureCursor((await a.action('tab_checkpoint')).cursor);
   const controlCapture = decodeCaptureCursor((await b.action('tab_checkpoint')).cursor);
   assert.notEqual(firstCapture.generation, controlCapture.generation);

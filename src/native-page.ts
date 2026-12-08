@@ -1,7 +1,9 @@
-import { CDP_PAGE_CAPTURE_ACTIONS, createPageRuntime, type CdpTransport, type PageRuntime } from '@mearl/native-host/page-runtime';
+import * as runtime from '@mearl/native-host/page-runtime';
+import type { CdpTransport, PageRuntime } from '@mearl/native-host/page-runtime';
 import type { ProviderAction } from '@mearl/provider';
 
-export const captureActions: readonly ProviderAction[] = CDP_PAGE_CAPTURE_ACTIONS;
+const { CDP_PAGE_CAPTURE_ACTIONS, createPageRuntime } = runtime;
+export const runtimeActions: readonly ProviderAction[] = Reflect.get(runtime, 'CDP_PAGE_RUNTIME_ACTIONS') ?? CDP_PAGE_CAPTURE_ACTIONS;
 
 const ego = (globalThis as any).ego;
 const hosts = new Map<string, { host: Promise<PageRuntime>; targetId: string }>();

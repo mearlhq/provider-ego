@@ -6,16 +6,16 @@ import { parseMacBrowserPids } from './discovery.js';
 const stopped = async () => undefined;
 
 it('keeps a delegated Space visible and detaches without finishing it', async () => {
-  const captureActions = ['tab_checkpoint', 'get_requests', 'get_logs'];
+  const runtimeActions = ['tab_checkpoint', 'capture_checkpoint', 'get_requests', 'get_logs', 'get_events', 'page_call_tool'];
   const request = vi.fn()
-    .mockResolvedValueOnce({ id: 8, name: 'fixture', ownership: 'agent', captureActions })
+    .mockResolvedValueOnce({ id: 8, name: 'fixture', ownership: 'agent', runtimeActions })
     .mockResolvedValueOnce([{ id: 8, ownership: 'agentDelegatedToUser' }]);
   const provider = createEgoProvider({ request } as any, undefined, stopped);
   await provider.launch({ name: 'fixture' }, {});
   const browsers = await provider.listBrowsers!({});
   expect(browsers).toHaveLength(1);
   expect(browsers[0].control).toMatchObject({ capabilities: {
-    controlSessionMode: 'external', actions: expect.arrayContaining(captureActions),
+    controlSessionMode: 'external', actions: expect.arrayContaining(runtimeActions),
   } });
   await provider.detach!({ browserId: 'space-8' }, {});
   expect(await provider.listBrowsers!({})).toEqual([]);
