@@ -33,6 +33,8 @@ MEARL_EGO_TEST_UA='ExampleApp/' node scripts/live-smoke.mjs
 2. 核心包可获取后，把 `package.json` 的 Mearl 依赖锁定到同一已发布版本，再更新 `pnpm-lock.yaml`。核心发布前用 `MEARL_EGO_NATIVE_HOST_PACKAGE` 接入本地候选 tarball。
 3. 用全新检出和冻结锁文件安装依赖，直接用 registry 依赖运行构建、类型检查和测试。验证 `get_capabilities` 中的采集动作和隔离 Space 控制测试，再发布 Ego Provider。
 
-提交版本、锁文件与双语 `changelogs/v<version>` 后，在 `main` 运行 GitHub Actions 的 **Publish**。流程先构建、测试并保存安装包，再通过 npm 可信发布（OIDC）发布到 npm 和 GitHub Release；`npm` 环境仅允许 `main` 部署，无需长期 npm Token。取消 `publish` 选项可只验证并生成制品。
+正式大版本和小版本（`X.Y.0`）单独提交版本变更，提交标题用 `chore: v<version>`，版本与 `package.json` 一致。补丁版和 Beta 版把版本变更放在对应的修复或功能提交中。候选提交应包含相应的锁文件变更和双语 `changelogs/v<version>.md`。
+
+确认 `main` 上的候选提交通过 CI 后，运行 GitHub Actions 的 **Publish to npm**，填写去掉开头 `v` 的版本号。默认只验证并生成制品。选择 `publish` 后，流程使用 npm 可信发布（OIDC）提交已验证的包并创建 GitHub Release。`npm` 环境仅允许 `main` 部署。正式版使用 npm 的 `latest`，Beta 版使用 `beta` 和 GitHub 预发布标记。
 
 发布失败时只重跑失败的发布 job，复用已验证制品。同版本 npm 包须完整性一致才会跳过；已有 GitHub 附件只校验、不覆盖。制品过期或内容冲突时停止并核对状态。

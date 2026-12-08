@@ -33,6 +33,8 @@ MEARL_EGO_TEST_UA='ExampleApp/' node scripts/live-smoke.mjs
 2. Once the core packages are available, pin the Mearl dependencies in `package.json` to the same published release and regenerate `pnpm-lock.yaml`. Use `MEARL_EGO_NATIVE_HOST_PACKAGE` for local release candidates before the core release.
 3. In a fresh checkout, install with the frozen lockfile and build, type-check, and test with the registry dependency. Verify that `get_capabilities` advertises capture actions and run the isolated Space control test before publishing the Ego Provider.
 
-Commit the version, lockfile and bilingual `changelogs/v<version>` files, then run **Publish** in GitHub Actions on `main`. The workflow builds, tests and stores the package before publishing to npm and GitHub Releases using npm trusted publishing (OIDC). The `npm` environment permits only `main`, with no long-lived npm token. Disable the `publish` option to validate and produce an artifact only.
+Commit each stable major or minor version bump (`X.Y.0`) separately as `chore: v<version>`. Match the version in `package.json`. Include patch and beta version bumps in the corresponding change commit. The candidate includes any related lockfile changes and bilingual `changelogs/v<version>.md` release notes.
+
+After the exact candidate on `main` passes CI, run **Publish to npm** in GitHub Actions with the version without its leading `v`. The default run verifies and stores the archive. Select `publish` to publish that archive using npm trusted publishing (OIDC) and create a GitHub Release. The `npm` environment permits only `main`. Stable releases use npm `latest`; beta releases use npm `beta` and a GitHub prerelease.
 
 After a publication failure, rerun only the failed publish job to reuse the verified artifact. An existing npm version is skipped only when its integrity matches; existing GitHub assets are verified, never overwritten. Stop and inspect the state if artifacts expire or contents conflict.
