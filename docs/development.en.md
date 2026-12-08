@@ -6,9 +6,9 @@
 
 ## Build and install locally
 
-Run `pnpm install --frozen-lockfile --ignore-scripts` to install build dependencies. The Provider worker bundles `@mearl/native-host/page-runtime`. To build against an unpublished SDK, build the core checkout and run `pnpm --filter @mearl/native-host pack --pack-destination /tmp`. Then run `MEARL_EGO_NATIVE_HOST_PACKAGE=/absolute/path/to/native-host.tgz pnpm build` in this checkout. The build caches the archive contents for subsequent `pnpm typecheck` and `pnpm test` runs. Use `pnpm build` once the locked SDK exports `page-runtime`. Install and register a local build with `npx @mearl/setup provider install '@mearl/provider-ego@/absolute/path/to/provider-ego'`.
+Run `pnpm install --frozen-lockfile --ignore-scripts` to install build dependencies. The Provider worker bundles `@mearl/native-host/page-runtime`. To build against an unpublished SDK, build the core checkout and run `pnpm --dir packages/native-host pack --pack-destination /tmp`. Then run `MEARL_EGO_NATIVE_HOST_PACKAGE=/absolute/path/to/native-host.tgz pnpm build` in this checkout. The build caches the archive contents for subsequent `pnpm typecheck` and `pnpm test` runs. Use `pnpm build` with the locked SDK. Install and register a local build with `npx @mearl/setup provider install '@mearl/provider-ego@/absolute/path/to/provider-ego'`.
 
-Ego owns Space authorization and handoff. Pages in the same Space share Ego's native CDP transport, and the page runtime manages a dedicated CDP session per target. Handoff suspends page actions and capture. The Provider reads its capture actions from `CDP_PAGE_CAPTURE_ACTIONS`.
+Ego owns Space authorization and handoff. Pages in the same Space share Ego's native CDP transport, and the page runtime manages a dedicated CDP session per target. Handoff suspends page actions and capture. The Provider reads the bundled runtime's page and capture actions from `CDP_PAGE_RUNTIME_ACTIONS`.
 
 ## Validation
 
@@ -29,8 +29,8 @@ MEARL_EGO_TEST_UA='ExampleApp/' node scripts/live-smoke.mjs
 
 ## Publishing
 
-1. Publish the stable Mearl core release containing `@mearl/native-host/page-runtime` first. Confirm npm serves the stable artifact and that it exposes `createPageRuntime`, the `CdpTransport` type, and `CDP_PAGE_CAPTURE_ACTIONS`. The removal of a public subpath makes this a breaking API change.
-2. Once the core package is available, update Ego's `devDependencies["@mearl/native-host"]` in `package.json` and regenerate `pnpm-lock.yaml` with `pnpm add -D -E @mearl/native-host@<published-stable-version> --ignore-scripts`. This migration uses the existing `@mearl/provider`, `@mearl/browser-core`, and `@mearl/preset` dependencies. Use `MEARL_EGO_NATIVE_HOST_PACKAGE` for local release candidates before the core release.
+1. Publish the stable Mearl core release first and confirm npm serves it. The selected `@mearl/native-host/page-runtime` artifact must expose `createPageRuntime`, the `CdpTransport` type, and `CDP_PAGE_RUNTIME_ACTIONS`.
+2. Once the core packages are available, pin the Mearl dependencies in `package.json` to the same published release and regenerate `pnpm-lock.yaml`. Use `MEARL_EGO_NATIVE_HOST_PACKAGE` for local release candidates before the core release.
 3. In a fresh checkout, install with the frozen lockfile and build, type-check, and test with the registry dependency. Verify that `get_capabilities` advertises capture actions and run the isolated Space control test before publishing the Ego Provider.
 
 Commit the version, lockfile and bilingual `changelogs/v<version>` files, then run **Publish** in GitHub Actions on `main`. The workflow builds, tests and stores the package before publishing to npm and GitHub Releases using npm trusted publishing (OIDC). The `npm` environment permits only `main`, with no long-lived npm token. Disable the `publish` option to validate and produce an artifact only.

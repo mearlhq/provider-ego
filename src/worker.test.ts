@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 const invoke = vi.hoisted(() => vi.fn());
-vi.mock('./native-page.js', () => ({ nativePage: vi.fn(async () => ({ invoke })), disposeNativePages: vi.fn(), suspendNativePages: vi.fn() }));
+vi.mock('./native-page.js', () => ({ runtimeActions: ['page_screenshot'], nativePage: vi.fn(async () => ({ invoke })), disposeNativePages: vi.fn(), suspendNativePages: vi.fn() }));
 import { dispatch, tabIdOf, createWorkerDispatcher } from './worker.js';
 
 afterEach(() => vi.unstubAllGlobals());

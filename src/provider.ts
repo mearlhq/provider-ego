@@ -27,7 +27,7 @@ function launchForm(variant = 'launch'): ProviderLaunchForm {
     },
   };
 }
-export const ACTIONS: ProviderAction[] = ['tab_list', 'tab_open', 'tab_close', 'page_navigate', 'page_snapshot', 'page_inspect', 'page_eval', 'page_click', 'page_drag', 'page_type', 'page_press', 'page_scroll', 'page_hover', 'page_wait', 'page_frames', 'page_screenshot', 'page_upload', 'set_timezone', 'set_device_emulation', 'set_app_profile', 'get_capabilities', 'run_actions'];
+const SPACE_ACTIONS: ProviderAction[] = ['tab_list', 'tab_open', 'tab_close', 'get_capabilities', 'run_actions'];
 
 const isUserInControl = (error: unknown) => /EGO_TASK_SPACE_USER_IN_CONTROL|agentDelegatedToUser|user (?:is )?in control/i.test(String(error));
 
@@ -117,7 +117,7 @@ export function createEgoProvider(
     if (attached.has(task.id) && (sessionOwned || attached.get(task.id)?.sessionOwned))
       throw new Error('EGO_SPACE_IN_USE: this Space already has a Mearl owner');
     const entry: AttachedSpace = {
-      name: task.name, actions: [...new Set<ProviderAction>([...ACTIONS, ...(task.runtimeActions ?? [])])],
+      name: task.name, actions: [...SPACE_ACTIONS, ...task.runtimeActions],
       ...(sessionOwned ? { sessionOwned: true } : {}),
       ...(sessionOwned && space.spaceId === undefined ? { sessionCreated: true } : {}),
     };

@@ -6,9 +6,9 @@
 
 ## 本地构建与安装
 
-执行 `pnpm install --frozen-lockfile --ignore-scripts` 安装构建依赖。Provider worker 会打包 `@mearl/native-host/page-runtime`。用尚未发布的 SDK 构建时，在核心检出完成构建后运行 `pnpm --filter @mearl/native-host pack --pack-destination /tmp`，然后在此仓库运行 `MEARL_EGO_NATIVE_HOST_PACKAGE=/absolute/path/to/native-host.tgz pnpm build`。构建会缓存 tarball 内容，后续 `pnpm typecheck` 和 `pnpm test` 会使用同一份 SDK。锁定的 SDK 导出 `page-runtime` 后可直接运行 `pnpm build`。用 `npx @mearl/setup provider install '@mearl/provider-ego@/absolute/path/to/provider-ego'` 安装并注册本地成品。
+执行 `pnpm install --frozen-lockfile --ignore-scripts` 安装构建依赖。Provider worker 会打包 `@mearl/native-host/page-runtime`。用尚未发布的 SDK 构建时，在核心检出完成构建后运行 `pnpm --dir packages/native-host pack --pack-destination /tmp`，然后在此仓库运行 `MEARL_EGO_NATIVE_HOST_PACKAGE=/absolute/path/to/native-host.tgz pnpm build`。构建会缓存 tarball 内容，后续 `pnpm typecheck` 和 `pnpm test` 会使用同一份 SDK。使用已锁定的 SDK 时直接运行 `pnpm build`。用 `npx @mearl/setup provider install '@mearl/provider-ego@/absolute/path/to/provider-ego'` 安装并注册本地成品。
 
-Ego 负责 Space 归属、授权与交接，同一个 Space 内的页面共用 Ego 原生 CDP 传输。页面 runtime 为目标管理独立 CDP session，交还 Space 时暂停页面动作及采集。Provider 从 `CDP_PAGE_CAPTURE_ACTIONS` 读取采集能力。
+Ego 负责 Space 归属、授权与交接，同一个 Space 内的页面共用 Ego 原生 CDP 传输。页面 runtime 为目标管理独立 CDP session，交还 Space 时暂停页面动作及采集。Provider 从 `CDP_PAGE_RUNTIME_ACTIONS` 读取已构建运行时提供的页面与采集能力。
 
 ## 验证
 
@@ -29,8 +29,8 @@ MEARL_EGO_TEST_UA='ExampleApp/' node scripts/live-smoke.mjs
 
 ## 发布
 
-1. 先发布包含 `@mearl/native-host/page-runtime` 的 Mearl 核心正式版。确认 npm 公共 registry 可获取该正式版，且该版本制品导出 `createPageRuntime`、`CdpTransport` 类型与 `CDP_PAGE_CAPTURE_ACTIONS`。核心移除了公开子路径，应按破坏性 API 变更发布。
-2. 核心包可获取后，在 Ego 更新 `package.json` 的 `devDependencies["@mearl/native-host"]` 和 `pnpm-lock.yaml`。运行 `pnpm add -D -E @mearl/native-host@<已发布正式版本> --ignore-scripts`，由 pnpm 更新锁文件。此迁移沿用现有的 `@mearl/provider`、`@mearl/browser-core` 和 `@mearl/preset` 依赖。发布前本地候选 tarball 仅通过 `MEARL_EGO_NATIVE_HOST_PACKAGE` 接入。
+1. 先发布 Mearl 核心正式版，确认 npm 公共 registry 可获取该版本。所用的 `@mearl/native-host/page-runtime` 制品须导出 `createPageRuntime`、`CdpTransport` 类型与 `CDP_PAGE_RUNTIME_ACTIONS`。
+2. 核心包可获取后，把 `package.json` 的 Mearl 依赖锁定到同一已发布版本，再更新 `pnpm-lock.yaml`。核心发布前用 `MEARL_EGO_NATIVE_HOST_PACKAGE` 接入本地候选 tarball。
 3. 用全新检出和冻结锁文件安装依赖，直接用 registry 依赖运行构建、类型检查和测试。验证 `get_capabilities` 中的采集动作和隔离 Space 控制测试，再发布 Ego Provider。
 
 提交版本、锁文件与双语 `changelogs/v<version>` 后，在 `main` 运行 GitHub Actions 的 **Publish**。流程先构建、测试并保存安装包，再通过 npm 可信发布（OIDC）发布到 npm 和 GitHub Release；`npm` 环境仅允许 `main` 部署，无需长期 npm Token。取消 `publish` 选项可只验证并生成制品。

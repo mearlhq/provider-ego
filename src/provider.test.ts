@@ -4,6 +4,7 @@ import { createEgoProvider } from './provider.js';
 import { parseMacBrowserPids } from './discovery.js';
 
 const stopped = async () => undefined;
+const fixtureSpace = { id: 8, name: 'fixture', runtimeActions: ['page_screenshot'] };
 
 it('keeps a delegated Space visible and detaches without finishing it', async () => {
   const runtimeActions = ['tab_checkpoint', 'capture_checkpoint', 'get_requests', 'get_logs', 'get_events', 'page_call_tool'];
@@ -30,7 +31,7 @@ it('rejects arbitrary Space IDs before dispatching actions', async () => {
 });
 
 it('routes task lifecycle through the attached browser and removes it only after successful finish', async () => {
-  const request = vi.fn().mockResolvedValue({ id: 8, name: 'fixture' });
+  const request = vi.fn().mockResolvedValue(fixtureSpace);
   const control = vi.fn().mockResolvedValue({});
   const publish = vi.fn();
   const provider = createEgoProvider({ request, control } as any, publish, stopped);
@@ -57,7 +58,7 @@ it('discovers the running app without starting the CLI or allocating a Space', a
 });
 
 it('gives a Space at most one session owner and passes unmodified numeric attach IDs', async () => {
-  const request = vi.fn().mockResolvedValue({ id: 8, name: 'fixture' });
+  const request = vi.fn().mockResolvedValue(fixtureSpace);
   const provider = createEgoProvider({ request } as any, undefined, stopped);
   const space = await provider.launch({ taskSession: { browserId: 'local' }, spaceId: 8 }, {});
   expect(request).toHaveBeenCalledWith('launch', { spaceId: 8 }, undefined);
@@ -66,7 +67,7 @@ it('gives a Space at most one session owner and passes unmodified numeric attach
 });
 
 it('uses distinct forms and requires attach for an existing standalone Space', async () => {
-  const request = vi.fn().mockResolvedValue({ id: 0, name: 'fixture', ownership: 'agent' });
+  const request = vi.fn().mockResolvedValue({ ...fixtureSpace, id: 0, ownership: 'agent' });
   const runtime = createProviderRuntime(createEgoProvider({ request } as any, undefined, stopped));
   expect(await runtime.getLaunchForm({ values: {} })).toMatchObject({
     operation: 'launch', inputSchema: { required: ['name'] },
@@ -84,7 +85,7 @@ it('uses distinct forms and requires attach for an existing standalone Space', a
 
 it('allows an existing Space to be reattached after the Mearl control host restarts', async () => {
   let owner = 'first';
-  const request = vi.fn().mockResolvedValue({ id: 8, name: 'fixture' });
+  const request = vi.fn().mockResolvedValue(fixtureSpace);
   const provider = createEgoProvider({ request } as any, undefined, stopped, () => owner);
   await provider.launch({ taskSession: { browserId: 'local' }, spaceId: 8 }, {});
   owner = 'second';
@@ -94,7 +95,7 @@ it('allows an existing Space to be reattached after the Mearl control host resta
 
 it('keeps a session target registered during a read-only inventory timeout', async () => {
   const request = vi.fn()
-    .mockResolvedValueOnce({ id: 8, name: 'fixture' })
+    .mockResolvedValueOnce(fixtureSpace)
     .mockRejectedValueOnce(new Error('EGO_PROBE_TIMEOUT: read-only probe timed out'));
   const provider = createEgoProvider({ request } as any, undefined, stopped);
   await provider.launch({ taskSession: { browserId: 'local' }, spaceId: 8 }, {});

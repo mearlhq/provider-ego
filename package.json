@@ -1,6 +1,6 @@
 {
   "name": "@mearl/provider-ego",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Ego Lite browser discovery and Space lifecycle provider for Mearl",
   "type": "module",
   "license": "Apache-2.0",
@@ -18,11 +18,11 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@mearl/provider": "3.5.0",
-    "@mearl/browser-core": "3.5.0",
-    "@mearl/preset": "3.5.0"
+    "@mearl/provider": "3.5.3",
+    "@mearl/browser-core": "3.5.3",
+    "@mearl/preset": "3.5.3"
   },
-  "devDependencies": { "@mearl/native-host": "3.5.0", "esbuild": "^0.28.2", "@types/node": "^24.9.1", "typescript": "^5.8.3", "vitest": "4.1.8" },
+  "devDependencies": { "@mearl/native-host": "3.5.3", "esbuild": "^0.28.2", "@types/node": "^24.9.1", "typescript": "^5.8.3", "vitest": "4.1.8" },
   "mearl": {
     "provider": {
       "providerId": "ego", "name": "Ego Lite", "protocolVersion": 3,

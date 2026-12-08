@@ -67,6 +67,9 @@ try {
   const nativeDrag = await a.action('page_drag', { from: { x: 20, y: 20 }, to: { x: 40, y: 40 }, dragMode: 'dom' });
   assert.equal(nativeDrag.dragged, true);
   const firstCapture = decodeCaptureCursor((await a.action('tab_checkpoint')).cursor);
+  const { cursor: eventCursor } = await a.action('capture_checkpoint');
+  assert.equal(decodeCaptureCursor(eventCursor).generation, firstCapture.generation);
+  assert.ok(Array.isArray((await a.action('get_events', { after: eventCursor })).events));
   const controlCapture = decodeCaptureCursor((await b.action('tab_checkpoint')).cursor);
   assert.notEqual(firstCapture.generation, controlCapture.generation);
 
