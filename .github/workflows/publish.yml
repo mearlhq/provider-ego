@@ -8,9 +8,15 @@ on:
         type: string
         required: true
       publish:
-        description: Publish the verified package to npm and GitHub
+        description: Publish the verified archive to npm and GitHub
         type: boolean
         default: false
+      notes_zh:
+        description: Simplified Chinese release notes (Markdown)
+        type: string
+      notes_en:
+        description: English release notes (Markdown)
+        type: string
 
 permissions:
   contents: read
@@ -20,44 +26,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    if: github.repository == 'mearlhq/provider-ego' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Verify the requested version and release notes
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          if [[ ! "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.(0|[1-9][0-9]*))?$ ]]; then
-            echo 'Specify a stable or beta version.'
-            exit 1
-          fi
-          test "$RELEASE_VERSION" = "$(node -p 'require("./package.json").version')"
-          test -f "changelogs/v$RELEASE_VERSION.md"
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm typecheck && pnpm test && pnpm build
-      - name: Pack and verify the archive
-        run: |
-          pnpm pack --out provider.tgz
-          tar -tf provider.tgz package/LICENSE package/dist/runtime.js package/dist/worker.js package/dist/THIRD_PARTY_NOTICES.txt
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: npm-package
-          path: provider.tgz
-          if-no-files-found: error
+  verify:
+    uses: mearlhq/.github/.github/workflows/provider-package.yml@b6b3da14ebbf5baf1b5197e80b9166bbadd6a476
+    with:
+      profile: ego
+      version: ${{ inputs.version || '' }}
 
   publish:
-    if: inputs.publish
-    needs: build
+    if: github.repository == 'mearlhq/provider-ego' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: npm
@@ -65,55 +42,9 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: mearlhq/.github/.github/actions/publish-provider@b6b3da14ebbf5baf1b5197e80b9166bbadd6a476
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          name: npm-package
-          path: release
-      - name: Publish the immutable package
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          tag="v$RELEASE_VERSION"
-          asset="mearl-provider-ego-$RELEASE_VERSION.tgz"
-          mv release/provider.tgz "release/$asset"
-          refs=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
-          tagged_commit=$(awk '$2 ~ /\^\{\}$/ { peeled = $1; next } NF { tag = $1 } END { print (peeled ? peeled : tag) }' <<< "$refs")
-          if [[ -n "$tagged_commit" && "$tagged_commit" != "$GITHUB_SHA" ]]; then
-            echo "Existing tag $tag points to another commit."
-            exit 1
-          fi
-
-          prerelease=false
-          release_flags=()
-          if [[ "$RELEASE_VERSION" == *-beta.* ]]; then
-            prerelease=true
-            release_flags+=(--prerelease)
-          fi
-          release_exists=false
-          asset_exists=false
-          if gh release view "$tag" --json isDraft,isPrerelease,assets > release.json 2>/dev/null; then
-            test "$tagged_commit" = "$GITHUB_SHA"
-            release_exists=true
-            jq -e --argjson prerelease "$prerelease" '.isDraft == false and .isPrerelease == $prerelease' release.json
-            if jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' release.json > /dev/null; then
-              gh release download "$tag" --pattern "$asset" --dir existing
-              cmp "existing/$asset" "release/$asset"
-              asset_exists=true
-            fi
-          fi
-
-          node scripts/publish-package.mjs "release/$asset" "$RELEASE_VERSION"
-          if [[ "$release_exists" == false ]]; then
-            gh release create "$tag" "release/$asset" --target "$GITHUB_SHA" --title "$tag" --notes-file "changelogs/$tag.md" "${release_flags[@]}"
-          elif [[ "$asset_exists" == false ]]; then
-            gh release upload "$tag" "release/$asset"
-          fi
+          archive: ${{ needs.verify.outputs.archive }}
+          version: ${{ inputs.version }}
+          notes_zh: ${{ inputs.notes_zh }}
+          notes_en: ${{ inputs.notes_en }}
