@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { createProviderRuntime } from '@mearl/provider';
 import { createEgoProvider } from './provider.js';
 import { parseMacBrowserPids } from './discovery.js';
 
@@ -61,7 +62,24 @@ it('gives a Space at most one session owner and passes unmodified numeric attach
   const space = await provider.launch({ taskSession: { browserId: 'local' }, spaceId: 8 }, {});
   expect(request).toHaveBeenCalledWith('launch', { spaceId: 8 }, undefined);
   expect(space.details?.taskSessionScope).toBe('session');
-  await expect(provider.launch({ spaceId: 8 }, {})).rejects.toThrow('EGO_SPACE_IN_USE');
+  await expect(provider.attach!({ spaceId: 8 }, {})).rejects.toThrow('EGO_SPACE_IN_USE');
+});
+
+it('uses distinct forms and requires attach for an existing standalone Space', async () => {
+  const request = vi.fn().mockResolvedValue({ id: 0, name: 'fixture', ownership: 'agent' });
+  const runtime = createProviderRuntime(createEgoProvider({ request } as any, undefined, stopped));
+  expect(await runtime.getLaunchForm({ values: {} })).toMatchObject({
+    operation: 'launch', inputSchema: { required: ['name'] },
+  });
+  expect(await runtime.getLaunchForm({ variant: 'attach', values: {} })).toMatchObject({
+    operation: 'attach', inputSchema: { required: ['spaceId'] },
+  });
+  await expect(runtime.launch({ spaceId: 0 })).rejects.toThrow('browser_manage attach');
+  await expect(runtime.attach({ name: 'fixture' })).rejects.toThrow('Specify spaceId');
+  expect(request).not.toHaveBeenCalled();
+  await expect(runtime.attach({ spaceId: 0 })).resolves.toMatchObject({ browserId: 'space-0', ownership: 'attached' });
+  expect(request).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledWith('launch', { spaceId: 0 }, undefined);
 });
 
 it('allows an existing Space to be reattached after the Mearl control host restarts', async () => {

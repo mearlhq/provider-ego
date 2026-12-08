@@ -1,11 +1,32 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { createProviderAppResourceClient, type BrowserProviderDefinition, type ProviderAction, type ProviderBrowser } from '@mearl/provider';
+import {
+  createProviderAppResourceClient, type BrowserProviderDefinition, type JsonObject, type ProviderAction,
+  type ProviderBrowser, type ProviderContext, type ProviderLaunchForm,
+} from '@mearl/provider';
 import { EgoBridge } from './bridge.js';
 import { describeBrowserCapabilities } from '@mearl/browser-core';
 import { discoverEgoBrowser } from './discovery.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const browserType: BrowserProviderDefinition['browserType'] = pkg.mearl.provider.browserType;
+
+function launchForm(variant = 'launch'): ProviderLaunchForm {
+  if (variant !== 'launch' && variant !== 'attach') throw new Error(`Unknown Ego Space operation: ${variant}`);
+  const field = variant === 'launch' ? 'name' : 'spaceId';
+  return {
+    operation: variant,
+    variant,
+    variants: [
+      { id: 'launch', title: '新建 Space', locales: { en: { title: 'Create a Space' } } },
+      { id: 'attach', title: '接入已有 Space', locales: { en: { title: 'Attach to an existing Space' } } },
+    ],
+    inputSchema: {
+      type: 'object', properties: { [field]: browserType.inputSchema.properties[field] },
+      required: [field], additionalProperties: false,
+    },
+  };
+}
 export const ACTIONS: ProviderAction[] = ['tab_list', 'tab_open', 'tab_close', 'page_navigate', 'page_snapshot', 'page_eval', 'page_click', 'page_type', 'page_press', 'page_scroll', 'page_hover', 'page_wait', 'page_frames', 'page_screenshot', 'page_upload', 'set_timezone', 'set_device_emulation', 'set_app_profile', 'get_capabilities'];
 
 const isUserInControl = (error: unknown) => /EGO_TASK_SPACE_USER_IN_CONTROL|agentDelegatedToUser|user (?:is )?in control/i.test(String(error));
@@ -82,10 +103,33 @@ export function createEgoProvider(
     });
     return probing;
   }
+  async function openSpace(options: JsonObject, context: ProviderContext): Promise<ProviderBrowser> {
+    const { taskSession, ...space } = options;
+    const sessionOwned = taskSession !== undefined;
+    if (sessionOwned &&
+      (!taskSession || typeof taskSession !== 'object' || Array.isArray(taskSession) || taskSession.browserId !== 'local'))
+      throw new Error('Ego task session requires the local browser target');
+    if (sessionOwned && !refreshTaskHost())
+      throw new Error('The installed Mearl host does not support Provider task sessions');
+    if (sessionOwned && space.spaceId === undefined)
+      space.name = `${space.name ?? 'Mearl'} (${randomUUID().slice(0, 8)})`;
+    const task = await bridge.request('launch', space, context.deadline);
+    if (attached.has(task.id) && (sessionOwned || attached.get(task.id)?.sessionOwned))
+      throw new Error('EGO_SPACE_IN_USE: this Space already has a Mearl owner');
+    const entry: AttachedSpace = {
+      name: task.name, actions: [...ACTIONS, ...(task.captureActions ?? [])],
+      ...(sessionOwned ? { sessionOwned: true } : {}),
+      ...(sessionOwned && space.spaceId === undefined ? { sessionCreated: true } : {}),
+    };
+    attached.set(task.id, entry);
+    publish(browsers());
+    return browser(task.id, entry);
+  }
   return {
     dispose: () => bridge.close(),
     descriptor: { providerId: 'ego', name: 'Ego Lite', version: pkg.version, protocolVersion: 3 },
-    browserType: pkg.mearl.provider.browserType,
+    browserType,
+    getLaunchForm: async ({ variant }) => launchForm(variant),
     async listBrowsers(context) {
       await refreshInstance();
       if (!attached.size) return browsers();
@@ -103,26 +147,14 @@ export function createEgoProvider(
       return browsers();
     },
     async launch(options, context) {
-      const { taskSession, ...space } = options;
-      const sessionOwned = taskSession !== undefined;
-      if (sessionOwned &&
-        (!taskSession || typeof taskSession !== 'object' || Array.isArray(taskSession) || taskSession.browserId !== 'local'))
-        throw new Error('Ego task session requires the local browser target');
-      if (sessionOwned && !refreshTaskHost())
-        throw new Error('The installed Mearl host does not support Provider task sessions');
-      if (sessionOwned && space.spaceId === undefined)
-        space.name = `${space.name ?? 'Mearl'} (${randomUUID().slice(0, 8)})`;
-      const task = await bridge.request('launch', space, context.deadline);
-      if (attached.has(task.id) && (sessionOwned || attached.get(task.id)?.sessionOwned))
-        throw new Error('EGO_SPACE_IN_USE: this Space already has a Mearl owner');
-      const entry: AttachedSpace = {
-        name: task.name, actions: [...ACTIONS, ...(task.captureActions ?? [])],
-        ...(sessionOwned ? { sessionOwned: true } : {}),
-        ...(sessionOwned && space.spaceId === undefined ? { sessionCreated: true } : {}),
-      };
-      attached.set(task.id, entry);
-      publish(browsers());
-      return browser(task.id, entry);
+      if (options.taskSession === undefined && options.spaceId !== undefined)
+        throw new Error('Use browser_manage attach to connect to an existing Ego Space');
+      return openSpace(options, context);
+    },
+    async attach(options, context) {
+      if (!Number.isSafeInteger(options.spaceId) || Number(options.spaceId) < 0 || options.name !== undefined)
+        throw new Error('Specify spaceId when attaching to an existing Ego Space');
+      return openSpace(options, context);
     },
     async close() { throw new Error('Use mearl session_manage --browser <browserId> --payload \'{"operation":"end"}\' to finish this task'); },
     async control({ browserId, operation, tabId, keepTabIds }, context) {

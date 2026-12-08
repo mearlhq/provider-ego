@@ -6,7 +6,7 @@ on:
       publish:
         description: Publish the verified package to npm and GitHub
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'mearlhq/provider-ego' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:

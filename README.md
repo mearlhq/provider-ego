@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-需要 **Node.js ≥ 22.23.4**、支持 Provider 任务会话的 Mearl，并已完成 Ego Lite 引导安装，使 `ego-browser` 可用。已在 Ego Lite 0.6.2.9 验证；Windows 路径解析有单元测试，尚未完成真机验证，Linux 暂不在 Ego Lite 官方支持范围内。
+需要 **Node.js ≥ 22.23.4**、**Mearl ≥ 3.5.1**，并已完成 Ego Lite 引导安装，使 `ego-browser` 可用。Windows 路径解析有单元测试，尚未完成真机验证，Linux 暂不在 Ego Lite 官方支持范围内。
 
 安装 Provider，启动 Ego Lite，再用浏览器列表返回的 ID 创建会话。
 
@@ -29,6 +29,8 @@ mearl page_snapshot --session '<sessionId>' --payload '{"tabId":1}'
 将示例中的 `tabId: 1` 换成实际返回的页面 ID。页面操作后，通过快照或页面状态核验结果。
 
 已有任务可用 `providerOptions.spaceId` 重新关联，不与 `name` 同时传入；只能关联 Agent 所有的 Space。用 `mearl ego` 查看 Provider 指引，或用 `mearl session_manage --help` 核对参数。
+
+无需创建任务会话时，用 `browser_manage launch` 和 `providerOptions.name` 新建 Space，或用 `browser_manage attach` 和 `providerOptions.spaceId` 接入已有 Agent Space。`detach` 只断开接入，保留 Space 和页面。
 
 ## 交还与结束任务
 

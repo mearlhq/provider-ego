@@ -1,6 +1,6 @@
 {
   "name": "@mearl/provider-ego",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Ego Lite browser discovery and Space lifecycle provider for Mearl",
   "type": "module",
   "license": "Apache-2.0",
@@ -18,17 +18,19 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@mearl/provider": "3.1.4",
-    "@mearl/browser-core": "3.1.4",
-    "@mearl/preset": "3.1.4"
+    "@mearl/provider": "3.5.0",
+    "@mearl/browser-core": "3.5.0",
+    "@mearl/preset": "3.5.0"
   },
-  "devDependencies": { "@mearl/native-host": "3.3.2", "esbuild": "^0.28.2", "@types/node": "^24.9.1", "typescript": "^5.8.3", "vitest": "4.1.8" },
+  "devDependencies": { "@mearl/native-host": "3.5.0", "esbuild": "^0.28.2", "@types/node": "^24.9.1", "typescript": "^5.8.3", "vitest": "4.1.8" },
   "mearl": {
     "provider": {
       "providerId": "ego", "name": "Ego Lite", "protocolVersion": 3,
       "entry": "./dist/runtime.js",
       "browserType": {
         "name": "EgoLite", "controlSessionModes": ["external"],
+        "openOperations": ["launch", "attach"],
+        "dynamicLaunchForm": true,
         "help": [
           "已运行的 EgoLite 由 browser_list 发现。使用 session_manage new 创建或关联任务 Space。",
           "填写任务名称新建 Space，或用 spaceId 接入已有的 Agent Space。用户自己的 Space 不会被自动接管。",

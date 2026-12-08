@@ -8,7 +8,7 @@ Supports navigation, snapshots, clicks, typing, JavaScript, screenshots and uplo
 
 ## Get started
 
-Requires **Node.js ≥ 22.23.4**, Mearl with Provider task sessions, and completed Ego Lite onboarding with an available `ego-browser`. Validated with Ego Lite 0.6.2.9. Windows path resolution has unit tests but no real-device validation yet; Linux is not currently an officially supported Ego Lite platform.
+Requires **Node.js ≥ 22.23.4**, **Mearl ≥ 3.5.1**, and completed Ego Lite onboarding with an available `ego-browser`. Windows path resolution has unit tests but no real-device validation yet. Ego Lite does not currently support Linux.
 
 Install the Provider, start Ego Lite, and use its browser ID to create a task session.
 
@@ -29,6 +29,8 @@ mearl page_snapshot --session '<sessionId>' --payload '{"tabId":1}'
 Replace `tabId: 1` with the actual returned page ID. Verify action results through snapshots or page state.
 
 Use `providerOptions.spaceId` instead of `name` to attach an existing Agent-owned Space. Run `mearl ego` for Provider guidance or `mearl session_manage --help` to check session parameters.
+
+For direct control without creating a task session, use `browser_manage launch` with `providerOptions.name` to create a Space, or `browser_manage attach` with `providerOptions.spaceId` to connect to an existing Agent-owned Space. `detach` disconnects and leaves the Space and its pages open.
 
 ## Hand off and finish
 
