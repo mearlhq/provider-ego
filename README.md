@@ -10,7 +10,7 @@
 
 需要 **Node.js ≥ 22.23.4**、**Mearl ≥ 3.5.1**，并已完成 Ego Lite 引导安装，使 `ego-browser` 可用。Windows 路径解析有单元测试，尚未完成真机验证，Linux 暂不在 Ego Lite 官方支持范围内。
 
-安装 Provider，启动 Ego Lite，再用浏览器列表返回的 ID 创建会话。
+安装 Provider（会同步安装配套路由 Skill `mearl-ego-router`，引导 Agent 优先经由 Mearl 使用 Ego Lite；传入 `--skip-skill` 可跳过），启动 Ego Lite，再用浏览器列表返回的 ID 创建会话。
 
 ```bash
 npx @mearl/setup provider install @mearl/provider-ego

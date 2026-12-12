@@ -10,7 +10,7 @@ Supports navigation, snapshots, clicks, typing, JavaScript, screenshots and uplo
 
 Requires **Node.js ≥ 22.23.4**, **Mearl ≥ 3.5.1**, and completed Ego Lite onboarding with an available `ego-browser`. Windows path resolution has unit tests but no real-device validation yet. Ego Lite does not currently support Linux.
 
-Install the Provider, start Ego Lite, and use its browser ID to create a task session.
+Install the Provider (also installs the companion routing Skill `mearl-ego-router` so Agents prefer Mearl over calling `ego-browser` directly; pass `--skip-skill` to skip), start Ego Lite, and use its browser ID to create a task session.
 
 ```bash
 npx @mearl/setup provider install @mearl/provider-ego

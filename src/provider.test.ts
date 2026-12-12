@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { createProviderRuntime } from '@mearl/provider';
 import { createEgoProvider } from './provider.js';
@@ -100,4 +102,16 @@ it('keeps a session target registered during a read-only inventory timeout', asy
   const provider = createEgoProvider({ request } as any, undefined, stopped);
   await provider.launch({ taskSession: { browserId: 'local' }, spaceId: 8 }, {});
   await expect(provider.listBrowsers!({})).resolves.toMatchObject([{ browserId: 'space-8' }]);
+});
+
+it('declares and packages the companion mearl-ego-router Skill consistently', () => {
+  const root = join(import.meta.dirname, '..');
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  expect(pkg.files).toContain('skills');
+  expect(pkg.mearl?.provider?.skill).toEqual({
+    name: 'mearl-ego-router',
+    path: './skills/mearl-ego-router',
+  });
+  const skill = readFileSync(join(root, pkg.mearl.provider.skill.path, 'SKILL.md'), 'utf8');
+  expect(skill).toMatch(/^---\r?\n[\s\S]*?^name:\s*mearl-ego-router\s*$/m);
 });

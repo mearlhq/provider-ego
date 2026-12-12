@@ -1,6 +1,6 @@
 {
   "name": "@mearl/provider-ego",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Ego Lite browser discovery and Space lifecycle provider for Mearl",
   "type": "module",
   "license": "Apache-2.0",
@@ -10,7 +10,7 @@
   "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
   "engines": { "node": ">=22.23.4" },
   "packageManager": "pnpm@10.34.5",
-  "files": ["dist", "README.md", "README.en.md"],
+  "files": ["dist", "skills", "README.md", "README.en.md"],
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "node build.mjs --typecheck",
@@ -27,6 +27,7 @@
     "provider": {
       "providerId": "ego", "name": "Ego Lite", "protocolVersion": 3,
       "entry": "./dist/runtime.js",
+      "skill": { "name": "mearl-ego-router", "path": "./skills/mearl-ego-router" },
       "browserType": {
         "name": "EgoLite", "controlSessionModes": ["external"],
         "openOperations": ["launch", "attach"],
