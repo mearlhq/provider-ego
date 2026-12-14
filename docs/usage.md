@@ -18,6 +18,8 @@ mearl browser_list
 mearl session_manage --browser '<browserId>' --payload '{"operation":"new","providerOptions":{"name":"我的任务"}}'
 ```
 
+若 Ego Lite 同时安装了 Mearl 扩展，`mearl browser_list` 会出现 `extension` 与 `provider` 两个 `EgoLite` 条目；请使用 `provider.id === "ego"`（`transport: "provider"`）的 `browserId`，不要沿用 `defaultBrowserId` 或扩展条目。
+
 用 `mearl session_manage --help` 核对当前 CLI 的参数。关联已有 Agent Space 时传 `providerOptions.spaceId`，创建新 Space 时可传 `providerOptions.name`。保存返回的 `sessionId` 和会话内页面的 `tabId`。Provider 重启后，可按 Space ID 重新关联并核对页面及模拟状态。
 
 ```bash

@@ -114,4 +114,14 @@ it('declares and packages the companion mearl-ego-router Skill consistently', ()
   });
   const skill = readFileSync(join(root, pkg.mearl.provider.skill.path, 'SKILL.md'), 'utf8');
   expect(skill).toMatch(/^---\r?\n[\s\S]*?^name:\s*mearl-ego-router\s*$/m);
+  expect(skill).toContain('provider.id === "ego"');
+  expect(skill).toContain('transport === "provider"');
+});
+
+it('explains how to start a task session when querying capabilities on local before creating one', async () => {
+  const provider = createEgoProvider({ request: vi.fn() } as any, undefined, stopped);
+  const result = await provider.handleAction!({ browserId: 'local', action: 'get_capabilities', data: {} });
+  expect(result.actions).toEqual(['get_capabilities']);
+  expect(result.limitations[0]).toContain('session_manage new');
+  expect(result.help.commands).toEqual(expect.arrayContaining(['mearl ego --help', 'mearl session_manage --help']));
 });

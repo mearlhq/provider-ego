@@ -18,6 +18,8 @@ mearl browser_list
 mearl session_manage --browser '<browserId>' --payload '{"operation":"new","providerOptions":{"name":"My task"}}'
 ```
 
+When the Mearl extension is also installed in Ego Lite, `mearl browser_list` shows two `EgoLite` entries (`transport: "extension"` and `transport: "provider"`). Use the `browserId` where `provider.id === "ego"` and `transport === "provider"` to create a Space session, not `defaultBrowserId` or the extension entry.
+
 Save the returned `sessionId`. The `session.task.pageTransport` field shows the page execution route.
 
 ```bash

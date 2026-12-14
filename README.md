@@ -18,6 +18,8 @@ mearl browser_list
 mearl session_manage --browser '<browserId>' --payload '{"operation":"new","providerOptions":{"name":"我的任务"}}'
 ```
 
+如果 Ego Lite 同时安装了 Mearl 扩展，`mearl browser_list` 会列出 `transport: "extension"` 和 `transport: "provider"` 两个 `EgoLite` 条目；创建 Space 会话时必须传入 `provider.id === "ego"`（`transport: "provider"`）对应的 `browserId`，不要直接沿用 `defaultBrowserId` 或扩展条目。
+
 保存返回的 `sessionId`。`session.task.pageTransport` 显示页面操作所用的通道。
 
 ```bash

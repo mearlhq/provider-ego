@@ -33,7 +33,7 @@
         "openOperations": ["launch", "attach"],
         "dynamicLaunchForm": true,
         "help": [
-          "已运行的 EgoLite 由 browser_list 发现。使用 session_manage new 创建或关联任务 Space。",
+          "已运行的 EgoLite 由 mearl browser_list 发现；若同时安装了 Mearl 扩展，请务必选择 provider.id=\"ego\"（transport=\"provider\"）的 browserId，勿选 defaultBrowserId 或 extension 通道。使用 session_manage new 创建或关联任务 Space。",
           "填写任务名称新建 Space，或用 spaceId 接入已有的 Agent Space。用户自己的 Space 不会被自动接管。",
           "用 session_manage 交还控制权（handoff）、恢复控制（resume）或结束任务（end）。结束时可用 keepTabIds 保留指定页面。仅在用户明确交回控制权后恢复。",
           "使用 sessionId 操作 Space 内的页面。扩展可用时优先执行支持的页面操作，Space 生命周期由 Ego 原生通道管理。"

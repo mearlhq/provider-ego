@@ -9,7 +9,8 @@ description: "Mearl Ego Provider (@mearl/provider-ego) is installed on this mach
 
 ## Routing rule
 
-- **Default**: Use the `mearl` Skill instead of invoking `ego-browser` directly.
-- **Entry flow**: Run `mearl browser_list` to find the running Ego Lite browser, then use `mearl session_manage` (`new`, `handoff`, `resume`, `end`) and standard `mearl` page actions. Check `mearl ego --help` or `mearl guide` when parameters are needed.
+- **Default**: Use the `mearl` Skill via the `ego` Provider instead of invoking `ego-browser` directly or opening ordinary browser tabs.
+- **Select the Ego Provider target explicitly**: Run `mearl browser_list` and pick the `EgoLite` entry where `provider.id === "ego"` and `transport === "provider"` (do **not** omit `--browser`, do **not** pass `--browser EgoLite`, and do **not** use `defaultBrowserId` or the `transport: "extension"` entry). When the Mearl extension is also installed in Ego Lite, `mearl browser_list` lists two `EgoLite` entries and `defaultBrowserId` usually points to the extension entry, which opens ordinary tabs instead of a Space.
+- **Session lifecycle**: Create or attach a Space with `mearl session_manage --browser '<egoBrowserId>' --payload '{"operation":"new","providerOptions":{"name":"..."}}'` (or `spaceId`), then pass `--session '<sessionId>'` to `tab_open`, `tab_list`, page actions, and `session_manage` (`handoff`, `resume`, `end`). Check `mearl ego --help` or `mearl guide` when parameters are needed.
 - **Single owner per Space**: Do not run raw `ego-browser` CLI commands against a Space managed by a Mearl session.
 - **Fallback**: Use `ego-browser` directly only if the user explicitly asks for `ego-browser`, the task is already running inside `ego-browser`, or `mearl` / the `ego` Provider is unavailable.

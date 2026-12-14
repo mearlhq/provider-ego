@@ -78,3 +78,66 @@ it('rejects a retained page from another Space before finishing', async () => {
   await dispatch('finish', { spaceId: 9, keep: ['p2'] });
   expect(finish).toHaveBeenCalledWith({ keep: ['p2'] });
 });
+
+it('supports tab_open reuse and match in standalone Space mode without touching user tabs', async () => {
+  const tabs = vi.fn().mockResolvedValue([
+    { label: 'p3', title: 'Docs', url: 'https://example.com/docs?page=2', active: false },
+    { title: 'User', url: 'https://example.com/docs' },
+  ]);
+  const newPage = vi.fn();
+  vi.stubGlobal('taskSpace', vi.fn().mockResolvedValue({ tabs, newPage, pages: vi.fn() }));
+  await expect(dispatch('action', {
+    spaceId: 9,
+    action: 'tab_open',
+    payload: { url: 'https://example.com/docs', reuse: 'prefer', match: { ignoreSearch: true } },
+  })).resolves.toEqual({
+    tabId: 3,
+    url: 'https://example.com/docs?page=2',
+    title: 'Docs',
+    opened: false,
+    reused: true,
+  });
+  expect(newPage).not.toHaveBeenCalled();
+  await expect(dispatch('action', {
+    spaceId: 9,
+    action: 'tab_open',
+    payload: { url: 'https://example.com/docs', reuse: 'prefer', match: { ignoreSearch: true }, emulation: { preset: 'iphone-17-pro' } },
+  })).rejects.toThrow('cannot apply pre-navigation emulation or appProfile to a reused tab');
+  await expect(dispatch('action', {
+    spaceId: 9,
+    action: 'tab_open',
+    payload: { url: 'https://example.com/other', reuse: 'require' },
+  })).rejects.toThrow('No matching page in the task');
+});
+
+it('supports tab_open closeExisting in standalone Space mode and rejects combining it with reuse', async () => {
+  const close = vi.fn().mockResolvedValue(undefined);
+  const goto = vi.fn().mockResolvedValue(undefined);
+  const createdPage = { label: 'p4', url: async () => 'https://example.com/app', title: async () => 'App', goto };
+  const page = vi.fn().mockReturnValue({ close });
+  const tabs = vi.fn().mockResolvedValue([
+    { label: 'p2', title: 'Old App', url: 'https://example.com/other', active: false },
+    { title: 'User', url: 'https://example.com/app' },
+  ]);
+  const newPage = vi.fn().mockResolvedValue(createdPage);
+  vi.stubGlobal('taskSpace', vi.fn().mockResolvedValue({ tabs, page, pages: async () => [], newPage }));
+  await expect(dispatch('action', {
+    spaceId: 9,
+    action: 'tab_open',
+    payload: { url: 'https://example.com/app', reuse: 'prefer', closeExisting: true },
+  })).rejects.toThrow('cannot be combined with tab reuse');
+  await expect(dispatch('action', {
+    spaceId: 9,
+    action: 'tab_open',
+    payload: { url: 'https://example.com/app', closeExisting: true },
+  })).resolves.toEqual({
+    tabId: 4,
+    url: 'https://example.com/app',
+    title: 'App',
+    opened: true,
+    reused: false,
+  });
+  expect(page).toHaveBeenCalledExactlyOnceWith('p2');
+  expect(close).toHaveBeenCalledOnce();
+  expect(goto).toHaveBeenCalledWith('https://example.com/app');
+});

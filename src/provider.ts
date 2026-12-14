@@ -183,8 +183,18 @@ export function createEgoProvider(
       }
     },
     async handleAction({ browserId, action, data, deadline }) {
-      if (browserId === 'local' && action === 'get_capabilities')
-        return describeBrowserCapabilities(['get_capabilities'], undefined, data);
+      if (browserId === 'local' && action === 'get_capabilities') {
+        const result = describeBrowserCapabilities(['get_capabilities'], undefined, data);
+        result.limitations.unshift(
+          'Create or attach an Ego Space task session with session_manage new (or --session new) on this browserId first, then call get_capabilities --session <sessionId> to inspect full page, emulation, and installed App capabilities.',
+        );
+        result.help.commands = [
+          'mearl ego --help',
+          'mearl session_manage --help',
+          ...result.help.commands.filter(command => command !== 'mearl ego --help' && command !== 'mearl session_manage --help'),
+        ];
+        return result;
+      }
       const id = spaceId(browserId);
       const { actions } = attached.get(id)!;
       const resources = createProviderAppResourceClient('ego', browserId);

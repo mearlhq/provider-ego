@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline';
 import { createConnection } from 'node:net';
-import { runActionBatch } from '@mearl/browser-core';
+import { runActionBatch, selectMatchingTab } from '@mearl/browser-core';
 import { runtimeActions, nativePage, disposeNativePages, suspendNativePages } from './native-page.js';
 
 const sdk = globalThis as any;
@@ -13,6 +13,24 @@ export const tabIdOf = (label: string): number => {
 function pageFor(task: any, tabId: number) {
   if (!Number.isSafeInteger(tabId) || tabId < 1) throw new Error('Invalid tabId');
   return task.page(`p${tabId}`);
+}
+interface ManagedTab {
+  tabId: number;
+  title?: string;
+  url?: string;
+  active?: boolean;
+  label: string;
+}
+async function managedTabs(task: any): Promise<ManagedTab[]> {
+  return (await task.tabs())
+    .filter((tab: any) => tab.label)
+    .map((tab: any) => ({
+      tabId: tabIdOf(tab.label),
+      title: tab.title,
+      url: tab.url,
+      active: tab.active,
+      label: tab.label,
+    }));
 }
 
 export async function dispatch(operation: string, data: any, deadline = Infinity): Promise<any> {
@@ -59,9 +77,7 @@ export async function dispatch(operation: string, data: any, deadline = Infinity
     return { finished: true };
   }
   if (operation === 'tabs' || (operation === 'action' && data.action === 'tab_list')) {
-    return { tabs: (await task.tabs()).filter((tab: any) => tab.label).map((tab: any) => ({
-      tabId: tabIdOf(tab.label), title: tab.title, url: tab.url, active: tab.active, label: tab.label,
-    })) };
+    return { tabs: await managedTabs(task) };
   }
   if (operation === 'target') {
     const page = pageFor(task, data.tabId);
@@ -71,14 +87,39 @@ export async function dispatch(operation: string, data: any, deadline = Infinity
   if (operation !== 'action') throw new Error(`Unknown operation ${operation}`);
   const { action, payload: p } = data;
   if (action === 'tab_open') {
-    for (const option of ['group', 'openerTabId', 'closeExisting', 'restoreFocusOnClose', 'match'])
+    for (const option of ['group', 'openerTabId', 'restoreFocusOnClose'])
       if (p[option] !== undefined) throw new Error(`Unsupported Ego tab option: ${option}`);
-    if (p.reuse && p.reuse !== 'never') throw new Error('Use tab_list and page_navigate for explicit reuse');
-    const pages = await task.pages();
+    const reuse = p.reuse ?? 'never';
+    if (!['never', 'prefer', 'require'].includes(reuse))
+      throw new Error('Invalid reuse: expected "never", "prefer", or "require"');
+    if (p.closeExisting && reuse !== 'never')
+      throw new Error('tab_open closeExisting cannot be combined with tab reuse.');
+    if (p.os !== undefined && !p.appProfile)
+      throw new Error('tab_open os requires appProfile.');
+    if (p.bridgeConfig !== undefined && !p.appProfile)
+      throw new Error('tab_open bridgeConfig requires appProfile.');
+    let closeAfterOpen: ManagedTab[] = [];
+    if (reuse !== 'never') {
+      const existing = selectMatchingTab(await managedTabs(task), p.url, p.match);
+      if (existing) {
+        if (p.emulation || p.appProfile)
+          throw new Error('tab_open cannot apply pre-navigation emulation or appProfile to a reused tab.');
+        return { tabId: existing.tabId, url: existing.url, title: existing.title, opened: false, reused: true };
+      }
+      if (reuse === 'require') throw new Error('No matching page in the task');
+    } else if (p.closeExisting) {
+      closeAfterOpen = await managedTabs(task);
+    }
+    const pages = closeAfterOpen.length ? [] : await task.pages();
     const blank = ['about:blank', 'chrome://new-tab-page/', 'chrome://newtab/'];
     const reused = pages.length === 1 && blank.includes(await pages[0].url()) && pages[0].openedBy === 'agent';
     const page = reused ? pages[0] : await task.newPage();
     const tabId = tabIdOf(page.label);
+    for (const tab of closeAfterOpen) {
+      if (tab.tabId === tabId) continue;
+      await pageFor(task, tab.tabId).close();
+      await disposeNativePages(data.spaceId, tab.tabId);
+    }
     if (p.emulation || p.appProfile) {
       const host = await nativePage(data.spaceId, tabId, page);
       if (p.appProfile) await host.invoke('set_app_profile', { enabled: true, profile: p.appProfile, os: p.os, bridgeConfig: p.bridgeConfig, ...(p.emulation ? { emulation: p.emulation } : {}), reload: false });

@@ -18,6 +18,8 @@ mearl browser_list
 mearl session_manage --browser '<browserId>' --payload '{"operation":"new","providerOptions":{"name":"My task"}}'
 ```
 
+When the Mearl extension is also installed in Ego Lite, `mearl browser_list` lists both an `extension` and a `provider` `EgoLite` entry. Use the `browserId` where `provider.id === "ego"` and `transport === "provider"` rather than `defaultBrowserId` or the extension entry.
+
 Use `mearl session_manage --help` to check the installed CLI. Pass `providerOptions.spaceId` to attach an existing Agent Space or `providerOptions.name` to name a new Space. Save the returned session ID and page IDs. After restarting the Provider, reattach by Space ID and verify page and environment state.
 
 ```bash
