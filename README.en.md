@@ -1,8 +1,13 @@
 # Ego Lite Provider
 
-[简体中文](README.md) | [English](README.en.md)
+[![Mearl GitHub Stars](https://img.shields.io/github/stars/mearlhq/mearl?style=social&label=Mearl)](https://github.com/mearlhq/mearl)
+[![npm](https://img.shields.io/npm/v/@mearl/provider-ego?color=2563eb)](https://www.npmjs.com/package/@mearl/provider-ego)
+[![CI](https://github.com/mearlhq/provider-ego/actions/workflows/ci.yml/badge.svg)](https://github.com/mearlhq/provider-ego/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/mearlhq/provider-ego?color=64748b)](LICENSE)
 
-Bind a Mearl session to an Ego Space. Ego's native channel manages the Space. An enabled Mearl extension can execute page actions when it matches the same Space.
+[简体中文](README.md) · [English](README.en.md) · [Mearl](https://github.com/mearlhq/mearl/blob/main/README.en.md) · [Installation](https://mearlhq.github.io/mearl/en/installation.html)
+
+Official Ego Lite provider for [Mearl](https://github.com/mearlhq/mearl). Bind a Mearl session to an Ego Space. Ego's native channel manages the Space. An enabled Mearl extension can execute page actions when it matches the same Space.
 
 Supports navigation, snapshots, clicks, typing, JavaScript, screenshots and uploads, plus device and installed App emulation through standard Mearl commands.
 
@@ -74,4 +79,4 @@ pnpm build
 
 The Provider worker bundles PageRuntime. See the [development guide](https://github.com/mearlhq/provider-ego/blob/main/docs/development.en.md) for the SDK used in local builds, real-browser validation and publishing.
 
-Source is licensed under Apache-2.0.
+Source is licensed under [Apache-2.0](LICENSE).

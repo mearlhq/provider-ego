@@ -1,8 +1,13 @@
 # Ego Lite Provider
 
-[简体中文](README.md) | [English](README.en.md)
+[![Mearl GitHub Stars](https://img.shields.io/github/stars/mearlhq/mearl?style=social&label=Mearl)](https://github.com/mearlhq/mearl)
+[![npm](https://img.shields.io/npm/v/@mearl/provider-ego?color=2563eb)](https://www.npmjs.com/package/@mearl/provider-ego)
+[![CI](https://github.com/mearlhq/provider-ego/actions/workflows/ci.yml/badge.svg)](https://github.com/mearlhq/provider-ego/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/mearlhq/provider-ego?color=64748b)](LICENSE)
 
-让 Mearl 会话绑定独立 Ego Space。Space 生命周期由 Ego 原生通道管理，已启用的 Mearl 扩展可执行匹配到同一 Space 的页面操作。
+[简体中文](README.md) · [English](README.en.md) · [Mearl 主仓](https://github.com/mearlhq/mearl) · [安装指南](https://mearlhq.github.io/mearl/installation.html)
+
+[Mearl](https://github.com/mearlhq/mearl) 官方 Ego Lite Provider，让 Mearl 会话绑定独立 Ego Space。Space 生命周期由 Ego 原生通道管理，已启用的 Mearl 扩展可执行匹配到同一 Space 的页面操作。
 
 支持页面导航、快照、点击、输入、JavaScript、截图和文件上传，也支持设备与已安装 App 的环境模拟。使用 Mearl 的统一命令即可操作。
 
@@ -74,4 +79,4 @@ pnpm build
 
 Provider worker 会打包 PageRuntime。本地构建所需的 SDK、真机验证和发布流程见[开发指南](https://github.com/mearlhq/provider-ego/blob/main/docs/development.md)。
 
-源码采用 Apache-2.0 许可证。
+源码采用 [Apache-2.0](LICENSE) 许可证。
