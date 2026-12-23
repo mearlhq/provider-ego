@@ -46,7 +46,7 @@ mearl session_manage --session '<sessionId>' --payload '{"operation":"resume"}'
 mearl session_manage --session '<sessionId>' --payload '{"operation":"end","keepTabIds":[1,2]}'
 ```
 
-`end` closes pages created by the session by default. List numeric IDs returned by `tab_list` in `keepTabIds` to retain results. The session stops dispatching new page actions during user takeover. Call `resume` only after the user explicitly returns control. Older hosts can use `browser_manage launch` and the returned task browser ID for native Space control.
+`end` finishes and closes the Space, and closes pages created by the session by default (`tab_close` only closes a tab and leaves the Space open). List numeric IDs returned by `tab_list` in `keepTabIds` to retain results. The session stops dispatching new page actions during user takeover. Call `resume` only after the user explicitly returns control. Older hosts can use `browser_manage launch` and the returned task browser ID for native Space control.
 
 ## Device and App emulation
 

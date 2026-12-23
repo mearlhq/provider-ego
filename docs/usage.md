@@ -46,7 +46,7 @@ mearl session_manage --session '<sessionId>' --payload '{"operation":"resume"}'
 mearl session_manage --session '<sessionId>' --payload '{"operation":"end","keepTabIds":[1,2]}'
 ```
 
-`end` 默认关闭本次会话新建的页面。保留结果时用 `keepTabIds` 列出 `tab_list` 返回的数字 ID。用户接管时，会话会停止派发新的页面操作。仅在用户明确交还控制权后调用 `resume`。旧版宿主可用 `browser_manage launch` 和返回的任务 `browserId` 操作原生 Space。
+`end` 会结束任务并关闭 Space，同时默认关闭本次会话新建的页面（仅调用 `tab_close` 只会关闭页签，不会关闭 Space）。保留结果时用 `keepTabIds` 列出 `tab_list` 返回的数字 ID。用户接管时，会话会停止派发新的页面操作。仅在用户明确交还控制权后调用 `resume`。旧版宿主可用 `browser_manage launch` 和返回的任务 `browserId` 操作原生 Space。
 
 ## 设备与 App 模拟
 
